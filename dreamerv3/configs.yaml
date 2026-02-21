@@ -1,6 +1,6 @@
 defaults:
 
-  logdir: ~/logdir/{timestamp}
+  logdir: logdir/{timestamp}
   replica: 0
   replicas: 1
   method: name

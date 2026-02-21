@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-LOGDIR="${1:-$HOME/logdir/dreamerv3/pong3070/{timestamp}}"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
+LOGDIR="${1:-${REPO_ROOT}/logdir/pong3070/{timestamp}}"
 
 uv sync --python 3.11 >/dev/null
 

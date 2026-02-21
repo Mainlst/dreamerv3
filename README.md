@@ -75,7 +75,7 @@ Training script:
 
 ```sh
 python dreamerv3/main.py \
-  --logdir ~/logdir/dreamer/{timestamp} \
+  --logdir ./logdir/{timestamp} \
   --configs crafter \
   --run.train_ratio 32
 ```
@@ -84,7 +84,7 @@ Training script with `uv`:
 
 ```sh
 uv run python dreamerv3/main.py \
-  --logdir ~/logdir/dreamer/{timestamp} \
+  --logdir ./logdir/{timestamp} \
   --configs crafter \
   --run.train_ratio 32
 ```
@@ -100,7 +100,7 @@ source .env.gpu
 Saved videos are written to:
 
 ```sh
-~/logdir/dreamerv3/pong3070/<timestamp>/videos/
+./logdir/pong3070/<timestamp>/videos/
 ```
 
 To reproduce results, train on the desired task using the corresponding config,
@@ -110,13 +110,13 @@ View results:
 
 ```sh
 pip install -U scope
-python -m scope.viewer --basedir ~/logdir --port 8000
+python -m scope.viewer --basedir ./logdir --port 8000
 ```
 
 With `uv`:
 
 ```sh
-uv run python -m scope.viewer --basedir ~/logdir --port 8000
+uv run python -m scope.viewer --basedir ./logdir --port 8000
 ```
 
 Scalar metrics are also writting as JSONL files.

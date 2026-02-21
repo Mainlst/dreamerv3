@@ -27,8 +27,10 @@ def main(argv=None):
   for name in parsed.configs:
     config = config.update(configs[name])
   config = elements.Flags(config).parse(other)
-  config = config.update(logdir=(
-      config.logdir.format(timestamp=elements.timestamp())))
+  logdir = config.logdir.format(timestamp=elements.timestamp())
+  if not logdir.startswith(('/', 'gs://', '/cns/')):
+    logdir = str((folder.parent / logdir).resolve())
+  config = config.update(logdir=logdir)
 
   if 'JOB_COMPLETION_INDEX' in os.environ:
     config = config.update(replica=int(os.environ['JOB_COMPLETION_INDEX']))
