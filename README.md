@@ -65,10 +65,25 @@ Install [JAX][jax] and then the other dependencies:
 pip install -U -r requirements.txt
 ```
 
+Or with `uv`:
+
+```sh
+uv sync
+```
+
 Training script:
 
 ```sh
 python dreamerv3/main.py \
+  --logdir ~/logdir/dreamer/{timestamp} \
+  --configs crafter \
+  --run.train_ratio 32
+```
+
+Training script with `uv`:
+
+```sh
+uv run python dreamerv3/main.py \
   --logdir ~/logdir/dreamer/{timestamp} \
   --configs crafter \
   --run.train_ratio 32
@@ -82,6 +97,12 @@ View results:
 ```sh
 pip install -U scope
 python -m scope.viewer --basedir ~/logdir --port 8000
+```
+
+With `uv`:
+
+```sh
+uv run python -m scope.viewer --basedir ~/logdir --port 8000
 ```
 
 Scalar metrics are also writting as JSONL files.
