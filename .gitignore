@@ -1,5 +1,6 @@
 .pytest_cache
 .venv/
+.env.gpu
 dist
 __pycache__/
 *.py[cod]

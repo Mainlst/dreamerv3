@@ -68,6 +68,11 @@ defaults:
     remote_envs: False
     usage: {psutil: True, nvsmi: True, gputil: False, malloc: False, gc: False}
     debug: True
+    initial_save: True
+    video_every: 0
+    video_fps: 15
+    video_max_steps: 30000
+    video_include_start: True
 
   jax:
     platform: cuda
@@ -162,6 +167,26 @@ dmlab:
 atari:
   task: atari_pong
   run: {steps: 5.1e7, train_ratio: 32}
+
+atari_pong_3070:
+  <<: *size25m
+  task: atari_pong
+  batch_size: 8
+  batch_length: 32
+  replay.size: 2e6
+  jax: {platform: cuda, compute_dtype: bfloat16, prealloc: False}
+  run:
+    steps: 5.1e7
+    envs: 4
+    train_ratio: 16
+    log_every: 120
+    report_every: 600
+    save_every: 1800
+    initial_save: False
+    video_every: 1e6
+    video_fps: 15
+    video_max_steps: 30000
+    video_include_start: True
 
 procgen:
   task: procgen_coinrun

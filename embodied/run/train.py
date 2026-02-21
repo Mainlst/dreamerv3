@@ -6,6 +6,42 @@ import embodied
 import numpy as np
 
 
+def _as_rgb(frame):
+  frame = np.asarray(frame)
+  if frame.ndim == 2:
+    frame = frame[:, :, None]
+  if frame.shape[-1] == 1:
+    frame = np.repeat(frame, 3, -1)
+  if frame.dtype != np.uint8:
+    frame = np.clip(frame, 0, 255).astype(np.uint8)
+  return frame
+
+
+def _save_video(path, frames, fps):
+  if not frames:
+    return
+  import av
+  path = elements.Path(path)
+  path.parent.mkdir()
+  height, width, channels = frames[0].shape
+  assert channels == 3, frames[0].shape
+  container = av.open(str(path), mode='w')
+  try:
+    stream = container.add_stream('libx264', rate=max(1, int(fps)))
+    stream.width = int(width)
+    stream.height = int(height)
+    stream.pix_fmt = 'yuv420p'
+    stream.options = {'preset': 'veryfast'}
+    for frame in frames:
+      vframe = av.VideoFrame.from_ndarray(frame, format='rgb24')
+      for packet in stream.encode(vframe):
+        container.mux(packet)
+    for packet in stream.encode():
+      container.mux(packet)
+  finally:
+    container.close()
+
+
 def train(make_agent, make_replay, make_env, make_stream, make_logger, args):
 
   agent = make_agent()
@@ -26,6 +62,50 @@ def train(make_agent, make_replay, make_env, make_stream, make_logger, args):
   should_log = embodied.LocalClock(args.log_every)
   should_report = embodied.LocalClock(args.report_every)
   should_save = embodied.LocalClock(args.save_every)
+  video_count = 0
+  next_video_step = 0 if args.video_include_start else int(args.video_every)
+
+  def record_video(tag_step):
+    nonlocal video_count
+    env = make_env(args.envs + video_count)
+    frames = []
+    score = 0.0
+    try:
+      action = {
+          k: np.zeros(v.shape, v.dtype)
+          for k, v in env.act_space.items()}
+      action['reset'] = True
+      obs = env.step(action)
+      carry = agent.init_policy(1)
+      if 'image' in obs:
+        frames.append(_as_rgb(obs['image']))
+      steps = 0
+      while True:
+        batch_obs = {k: v[None] for k, v in obs.items()}
+        carry, actions, _ = agent.policy(carry, batch_obs, mode='eval')
+        action = {k: np.asarray(v)[0] for k, v in actions.items()}
+        action['reset'] = False
+        obs = env.step(action)
+        score += float(obs['reward'])
+        if 'image' in obs:
+          frames.append(_as_rgb(obs['image']))
+        steps += 1
+        if obs['is_last']:
+          break
+        if args.video_max_steps > 0 and steps >= args.video_max_steps:
+          break
+    finally:
+      env.close()
+    if not frames:
+      return
+    path = logdir / 'videos' / f'step-{tag_step:09d}-ep-{video_count:04d}.mp4'
+    _save_video(path, frames, args.video_fps)
+    logger.add({
+        'saved': 1,
+        'frames': len(frames),
+        'score': score,
+    }, prefix='video')
+    video_count += 1
 
   @elements.timer.section('logfn')
   def logfn(tran, worker):
@@ -87,7 +167,10 @@ def train(make_agent, make_replay, make_env, make_stream, make_logger, args):
   if args.from_checkpoint:
     elements.checkpoint.load(args.from_checkpoint, dict(
         agent=bind(agent.load, regex=args.from_checkpoint_regex)))
-  cp.load_or_save()
+  elif cp.exists():
+    cp.load()
+  elif args.initial_save:
+    cp.save()
 
   print('Start training loop')
   policy = lambda *args: agent.policy(*args, mode='train')
@@ -95,6 +178,13 @@ def train(make_agent, make_replay, make_env, make_stream, make_logger, args):
   while step < args.steps:
 
     driver(policy, steps=10)
+
+    if args.video_every > 0:
+      current_step = int(step)
+      while current_step >= next_video_step:
+        print(f'Record evaluation video at step {current_step}')
+        record_video(current_step)
+        next_video_step += int(args.video_every)
 
     if should_report(step) and len(replay):
       agg = elements.Agg()

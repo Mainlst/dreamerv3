@@ -7,7 +7,7 @@ name = "dreamer"
 version = "3.3.1"
 description = "Mastering Diverse Domains through World Models"
 readme = "README.md"
-requires-python = ">=3.11"
+requires-python = ">=3.11,<3.13"
 license = { text = "MIT" }
 authors = [{ name = "Danijar Hafner", email = "mail@danijar.com" }]
 dependencies = [
@@ -21,11 +21,11 @@ dependencies = [
   "google-resumable-media>=2.7.2",
   "granular>=0.20.3",
   "ipdb",
-  "jax[cuda12]==0.4.33",
+  "jax[cuda12]==0.6.2",
   "jaxtyping",
   "ninjax>=3.5.1",
   "numpy<2",
-  "nvidia-cuda-nvcc-cu12<=12.2",
+  "nvidia-curand-cu12",
   "optax",
   "portal>=3.5.0",
   "scope>=0.4.4",

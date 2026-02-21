@@ -50,7 +50,7 @@ increases data efficiency.
 
 # Instructions
 
-The code has been tested on Linux and Mac and requires Python 3.11+.
+The code has been tested on Linux and Mac and requires Python 3.11 or 3.12.
 
 ## Docker
 
@@ -87,6 +87,20 @@ uv run python dreamerv3/main.py \
   --logdir ~/logdir/dreamer/{timestamp} \
   --configs crafter \
   --run.train_ratio 32
+```
+
+Atari Pong on an RTX 3070 (periodic gameplay videos enabled):
+
+```sh
+./scripts/setup_gpu_env.sh
+source .env.gpu
+./scripts/train_pong_3070.sh
+```
+
+Saved videos are written to:
+
+```sh
+~/logdir/dreamerv3/pong3070/<timestamp>/videos/
 ```
 
 To reproduce results, train on the desired task using the corresponding config,

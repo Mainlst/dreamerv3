@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+LOGDIR="${1:-$HOME/logdir/dreamerv3/pong3070/{timestamp}}"
+
+uv sync --python 3.11 >/dev/null
+
+CUDA_LIBS="$(
+uv run --python 3.11 python - <<'PY'
+import glob
+import site
+paths = []
+for base in site.getsitepackages():
+  paths += glob.glob(base + '/nvidia/*/lib')
+  paths += glob.glob(base + '/nvidia/*/lib64')
+print(':'.join(paths))
+PY
+)"
+
+export LD_LIBRARY_PATH="${CUDA_LIBS}${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}"
+
+GPU_CHECK='import jax, jax.numpy as jnp; assert any(d.platform=="gpu" for d in jax.devices()); x=jnp.ones((64,64), jnp.float32); y=x@x; _=float(y[0,0])'
+
+if uv run --python 3.11 python -c "$GPU_CHECK" >/dev/null 2>&1; then
+  echo "[train_pong_3070] JAX GPU is healthy. Starting RTX 3070 config."
+  uv run --python 3.11 python dreamerv3/main.py \
+    --configs atari_pong_3070 \
+    --logdir "$LOGDIR"
+else
+  echo "[train_pong_3070] JAX GPU sanity check failed. Aborting. Re-run scripts/setup_gpu_env.sh."
+  exit 1
+fi
